@@ -14,7 +14,233 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      kyc_documents: {
+        Row: {
+          document_number: string | null
+          document_type: Database["public"]["Enums"]["kyc_document_type"]
+          document_url: string
+          id: string
+          status: Database["public"]["Enums"]["kyc_status"] | null
+          uploaded_at: string
+          user_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          document_number?: string | null
+          document_type: Database["public"]["Enums"]["kyc_document_type"]
+          document_url: string
+          id?: string
+          status?: Database["public"]["Enums"]["kyc_status"] | null
+          uploaded_at?: string
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          document_number?: string | null
+          document_type?: Database["public"]["Enums"]["kyc_document_type"]
+          document_url?: string
+          id?: string
+          status?: Database["public"]["Enums"]["kyc_status"] | null
+          uploaded_at?: string
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          address: string | null
+          city: string | null
+          created_at: string
+          date_of_birth: string | null
+          full_name: string | null
+          gender: string | null
+          id: string
+          kyc_status: Database["public"]["Enums"]["kyc_status"] | null
+          kyc_verified: boolean | null
+          phone: string | null
+          pincode: string | null
+          state: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          date_of_birth?: string | null
+          full_name?: string | null
+          gender?: string | null
+          id?: string
+          kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          kyc_verified?: boolean | null
+          phone?: string | null
+          pincode?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          date_of_birth?: string | null
+          full_name?: string | null
+          gender?: string | null
+          id?: string
+          kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          kyc_verified?: boolean | null
+          phone?: string | null
+          pincode?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ride_bookings: {
+        Row: {
+          booking_time: string
+          id: string
+          passenger_id: string
+          points_paid: number
+          ride_id: string
+          seats_booked: number
+          status: string | null
+        }
+        Insert: {
+          booking_time?: string
+          id?: string
+          passenger_id: string
+          points_paid: number
+          ride_id: string
+          seats_booked?: number
+          status?: string | null
+        }
+        Update: {
+          booking_time?: string
+          id?: string
+          passenger_id?: string
+          points_paid?: number
+          ride_id?: string
+          seats_booked?: number
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ride_bookings_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rides: {
+        Row: {
+          available_seats: number
+          created_at: string
+          departure_time: string
+          destination: string
+          distance_km: number
+          driver_id: string
+          id: string
+          origin: string
+          points_per_km: number | null
+          status: Database["public"]["Enums"]["ride_status"] | null
+          total_points: number
+          updated_at: string
+        }
+        Insert: {
+          available_seats: number
+          created_at?: string
+          departure_time: string
+          destination: string
+          distance_km: number
+          driver_id: string
+          id?: string
+          origin: string
+          points_per_km?: number | null
+          status?: Database["public"]["Enums"]["ride_status"] | null
+          total_points: number
+          updated_at?: string
+        }
+        Update: {
+          available_seats?: number
+          created_at?: string
+          departure_time?: string
+          destination?: string
+          distance_km?: number
+          driver_id?: string
+          id?: string
+          origin?: string
+          points_per_km?: number | null
+          status?: Database["public"]["Enums"]["ride_status"] | null
+          total_points?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      wallet: {
+        Row: {
+          balance: number | null
+          created_at: string
+          id: string
+          total_earned: number | null
+          total_spent: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number | null
+          created_at?: string
+          id?: string
+          total_earned?: number | null
+          total_spent?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number | null
+          created_at?: string
+          id?: string
+          total_earned?: number | null
+          total_spent?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wallet_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          ride_id: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description: string
+          id?: string
+          ride_id?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          id?: string
+          ride_id?: string | null
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +249,9 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      kyc_document_type: "aadhar" | "driving_license" | "vehicle_rc"
+      kyc_status: "pending" | "approved" | "rejected"
+      ride_status: "active" | "completed" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +378,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      kyc_document_type: ["aadhar", "driving_license", "vehicle_rc"],
+      kyc_status: ["pending", "approved", "rejected"],
+      ride_status: ["active", "completed", "cancelled"],
+    },
   },
 } as const
