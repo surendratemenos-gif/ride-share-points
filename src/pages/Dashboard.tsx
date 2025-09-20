@@ -1,0 +1,369 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Car, 
+  Wallet, 
+  FileCheck, 
+  Users, 
+  MapPin, 
+  Clock,
+  Plus,
+  Eye,
+  CheckCircle,
+  AlertCircle
+} from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Link } from 'react-router-dom';
+
+interface Profile {
+  id: string;
+  full_name: string;
+  kyc_verified: boolean;
+  kyc_status: 'pending' | 'approved' | 'rejected';
+}
+
+interface Wallet {
+  balance: number;
+  total_earned: number;
+  total_spent: number;
+}
+
+interface Ride {
+  id: string;
+  origin: string;
+  destination: string;
+  distance_km: number;
+  total_points: number;
+  available_seats: number;
+  departure_time: string;
+  status: string;
+}
+
+export default function Dashboard() {
+  const { user, signOut } = useAuth();
+  const { toast } = useToast();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [myRides, setMyRides] = useState<Ride[]>([]);
+  const [availableRides, setAvailableRides] = useState<Ride[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      fetchUserData();
+    }
+  }, [user]);
+
+  const fetchUserData = async () => {
+    if (!user) return;
+
+    try {
+      // Fetch profile
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (profileError) throw profileError;
+      setProfile(profileData);
+
+      // Fetch wallet
+      const { data: walletData, error: walletError } = await supabase
+        .from('wallet')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (walletError) throw walletError;
+      setWallet(walletData);
+
+      // Fetch my rides
+      const { data: myRidesData, error: myRidesError } = await supabase
+        .from('rides')
+        .select('*')
+        .eq('driver_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(3);
+
+      if (myRidesError) throw myRidesError;
+      setMyRides(myRidesData || []);
+
+      // Fetch available rides (not created by current user)
+      const { data: availableRidesData, error: availableRidesError } = await supabase
+        .from('rides')
+        .select('*')
+        .neq('driver_id', user.id)
+        .eq('status', 'active')
+        .order('departure_time', { ascending: true })
+        .limit(3);
+
+      if (availableRidesError) throw availableRidesError;
+      setAvailableRides(availableRidesData || []);
+
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load dashboard data. Please refresh the page.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOut();
+  };
+
+  const getKYCStatusBadge = (status: string, verified: boolean) => {
+    if (verified) {
+      return <Badge className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Verified</Badge>;
+    }
+    
+    switch (status) {
+      case 'pending':
+        return <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
+      case 'rejected':
+        return <Badge variant="destructive"><AlertCircle className="w-3 h-3 mr-1" />Rejected</Badge>;
+      default:
+        return <Badge variant="outline">Not Started</Badge>;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <Car className="w-8 h-8 animate-pulse text-primary mx-auto mb-2" />
+          <p>Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background p-4">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground mb-2">
+              Welcome back, {profile?.full_name || 'User'}!
+            </h1>
+            <p className="text-muted-foreground">
+              Ready to make your next eco-friendly journey?
+            </p>
+          </div>
+          <Button onClick={handleLogout} variant="outline">
+            Sign Out
+          </Button>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          {/* Wallet Balance */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Points Balance</CardTitle>
+              <Wallet className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-primary">
+                {wallet?.balance || 0}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Available points
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Total Earned */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Earned</CardTitle>
+              <Plus className="h-4 w-4 text-green-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-600">
+                {wallet?.total_earned || 0}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Points earned
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Total Spent */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Spent</CardTitle>
+              <Users className="h-4 w-4 text-blue-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-blue-600">
+                {wallet?.total_spent || 0}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Points spent
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* KYC Status */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">KYC Status</CardTitle>
+              <FileCheck className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="mb-2">
+                {getKYCStatusBadge(profile?.kyc_status || '', profile?.kyc_verified || false)}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Verification status
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <Link to="/offer-ride">
+            <Button className="w-full h-24 flex flex-col">
+              <Car className="w-6 h-6 mb-2" />
+              Offer Ride
+            </Button>
+          </Link>
+          <Link to="/rides">
+            <Button variant="outline" className="w-full h-24 flex flex-col">
+              <MapPin className="w-6 h-6 mb-2" />
+              Find Rides
+            </Button>
+          </Link>
+          <Link to="/kyc">
+            <Button variant="outline" className="w-full h-24 flex flex-col">
+              <FileCheck className="w-6 h-6 mb-2" />
+              KYC Verification
+            </Button>
+          </Link>
+          <Link to="/wallet">
+            <Button variant="outline" className="w-full h-24 flex flex-col">
+              <Wallet className="w-6 h-6 mb-2" />
+              Wallet
+            </Button>
+          </Link>
+        </div>
+
+        {/* Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* My Rides */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Car className="w-5 h-5 mr-2" />
+                My Rides
+              </CardTitle>
+              <CardDescription>
+                Rides you've offered
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {myRides.length > 0 ? (
+                <div className="space-y-4">
+                  {myRides.map((ride) => (
+                    <div key={ride.id} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <p className="font-medium">{ride.origin} → {ride.destination}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {new Date(ride.departure_time).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <Badge>{ride.status}</Badge>
+                      </div>
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>{ride.distance_km}km</span>
+                        <span>{ride.total_points} points</span>
+                        <span>{ride.available_seats} seats</span>
+                      </div>
+                    </div>
+                  ))}
+                  <Link to="/my-rides">
+                    <Button variant="outline" className="w-full">
+                      <Eye className="w-4 h-4 mr-2" />
+                      View All My Rides
+                    </Button>
+                  </Link>
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Car className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground mb-4">You haven't offered any rides yet</p>
+                  <Link to="/offer-ride">
+                    <Button>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Offer Your First Ride
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Available Rides */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <MapPin className="w-5 h-5 mr-2" />
+                Available Rides
+              </CardTitle>
+              <CardDescription>
+                Rides you can join
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {availableRides.length > 0 ? (
+                <div className="space-y-4">
+                  {availableRides.map((ride) => (
+                    <div key={ride.id} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <p className="font-medium">{ride.origin} → {ride.destination}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {new Date(ride.departure_time).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <Badge variant="secondary">{ride.available_seats} seats</Badge>
+                      </div>
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>{ride.distance_km}km</span>
+                        <span>{ride.total_points} points</span>
+                      </div>
+                    </div>
+                  ))}
+                  <Link to="/rides">
+                    <Button variant="outline" className="w-full">
+                      <Eye className="w-4 h-4 mr-2" />
+                      Browse All Rides
+                    </Button>
+                  </Link>
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <MapPin className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground">No rides available right now</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
