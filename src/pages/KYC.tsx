@@ -112,6 +112,17 @@ export default function KYC() {
   ) => {
     if (!user || !file) return;
 
+    // Validate file size (50MB limit)
+    const maxSize = 50 * 1024 * 1024; // 50MB in bytes
+    if (file.size > maxSize) {
+      toast({
+        title: "File Too Large",
+        description: "Please select a file smaller than 50MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setUploadingDoc(documentType);
     
     try {
@@ -399,7 +410,7 @@ export default function KYC() {
                   required
                 />
                   <p className="text-xs text-muted-foreground mt-1">
-                    Accepted formats: JPG, PNG, PDF (Max: 10MB)
+                    Accepted formats: JPG, PNG, PDF (Max: 50MB)
                   </p>
                 </div>
                 
