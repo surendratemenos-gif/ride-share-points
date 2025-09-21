@@ -258,18 +258,18 @@ export default function KYC() {
 
   const DocumentUploadCard = ({ docType }: { docType: typeof documentTypes[0] }) => {
     const [file, setFile] = useState<File | null>(null);
-    const [documentNumbers, setDocumentNumbers] = useState('');
+    const [documentNumber, setDocumentNumber] = useState('');
     const existingDoc = documents.find(d => d.document_type === docType.key);
     const isUploading = uploadingDoc === docType.key;
     const isOTPVerifying = otpVerification.isVerifying && otpVerification.docType === docType.key;
 
     const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
-      const trimmedNumbers = documentNumbers.trim();
-      if (file && trimmedNumbers) {
-        handleFileUpload(file, docType.key, trimmedNumbers);
+      const trimmedNumber = documentNumber.trim();
+      if (file && trimmedNumber) {
+        handleFileUpload(file, docType.key, trimmedNumber);
         setFile(null);
-        setDocumentNumbers('');
+        setDocumentNumber('');
       }
     };
 
@@ -391,18 +391,15 @@ export default function KYC() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label htmlFor={`number-${docType.key}`}>Document Number(s)</Label>
+                <Label htmlFor={`number-${docType.key}`}>Document Number</Label>
                 <Input
                   id={`number-${docType.key}`}
                   type="text"
-                  placeholder="Enter document number(s) separated by comma"
-                  value={documentNumbers}
-                  onChange={(e) => setDocumentNumbers(e.target.value)}
+                  placeholder="Enter document number"
+                  value={documentNumber}
+                  onChange={(e) => setDocumentNumber(e.target.value)}
                   required
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  You can enter multiple document numbers separated by commas
-                </p>
               </div>
               <div>
                 <Label htmlFor={`file-${docType.key}`}>Upload Document</Label>
@@ -434,7 +431,7 @@ export default function KYC() {
                 
                 <Button 
                   type="submit" 
-                  disabled={!file || !documentNumbers.trim() || isUploading}
+                  disabled={!file || !documentNumber.trim() || isUploading}
                   className="w-full"
                 >
                   {isUploading ? (
