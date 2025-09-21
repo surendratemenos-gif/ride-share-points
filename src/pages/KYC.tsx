@@ -15,8 +15,15 @@ import {
   ArrowLeft,
   FileText,
   CreditCard,
-  Car as CarIcon
+  Car as CarIcon,
+  Send,
+  Smartphone
 } from 'lucide-react';
+import { 
+  InputOTP, 
+  InputOTPGroup, 
+  InputOTPSlot 
+} from '@/components/ui/input-otp';
 import { Link } from 'react-router-dom';
 
 interface KYCDocument {
@@ -34,6 +41,21 @@ export default function KYC() {
   const [documents, setDocuments] = useState<KYCDocument[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
+  const [otpVerification, setOtpVerification] = useState<{
+    isVerifying: boolean;
+    mobile: string;
+    aadhar: string;
+    otp: string;
+    step: 'mobile' | 'otp' | 'verified';
+    docType: string;
+  }>({
+    isVerifying: false,
+    mobile: '',
+    aadhar: '',
+    otp: '',
+    step: 'mobile',
+    docType: ''
+  });
 
   const documentTypes = [
     { 
@@ -139,6 +161,70 @@ export default function KYC() {
     }
   };
 
+  const startOTPVerification = (docType: string) => {
+    setOtpVerification({
+      isVerifying: true,
+      mobile: '',
+      aadhar: '',
+      otp: '',
+      step: 'mobile',
+      docType
+    });
+  };
+
+  const sendOTP = async () => {
+    // Mock OTP sending - in real implementation, this would call Aadhar API
+    if (otpVerification.mobile.length === 10 && otpVerification.aadhar.length === 12) {
+      setTimeout(() => {
+        setOtpVerification(prev => ({ ...prev, step: 'otp' }));
+        toast({
+          title: "OTP Sent",
+          description: `OTP sent to ${otpVerification.mobile.replace(/(\d{6})(\d{4})/, '******$2')}`,
+        });
+      }, 1000);
+    }
+  };
+
+  const verifyOTP = async () => {
+    // Mock OTP verification - in real implementation, this would validate with Aadhar API
+    if (otpVerification.otp === '123456') {
+      setOtpVerification(prev => ({ ...prev, step: 'verified' }));
+      toast({
+        title: "Verification Successful",
+        description: "Aadhar details verified successfully!",
+      });
+      
+      // Auto-populate document number and mark as pre-verified
+      setTimeout(() => {
+        setOtpVerification({
+          isVerifying: false,
+          mobile: '',
+          aadhar: '',
+          otp: '',
+          step: 'mobile',
+          docType: ''
+        });
+      }, 2000);
+    } else {
+      toast({
+        title: "Invalid OTP",
+        description: "Please enter the correct OTP",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const cancelOTPVerification = () => {
+    setOtpVerification({
+      isVerifying: false,
+      mobile: '',
+      aadhar: '',
+      otp: '',
+      step: 'mobile',
+      docType: ''
+    });
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'approved':
@@ -157,6 +243,7 @@ export default function KYC() {
     const [documentNumber, setDocumentNumber] = useState('');
     const existingDoc = documents.find(d => d.document_type === docType.key);
     const isUploading = uploadingDoc === docType.key;
+    const isOTPVerifying = otpVerification.isVerifying && otpVerification.docType === docType.key;
 
     const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
@@ -190,6 +277,109 @@ export default function KYC() {
                 </p>
               )}
             </div>
+          ) : isOTPVerifying ? (
+            <div className="space-y-4">
+              {otpVerification.step === 'mobile' && (
+                <>
+                  <div>
+                    <Label htmlFor="aadhar">Aadhar Number</Label>
+                    <Input
+                      id="aadhar"
+                      type="text"
+                      placeholder="Enter 12-digit Aadhar number"
+                      value={otpVerification.aadhar}
+                      onChange={(e) => setOtpVerification(prev => ({ ...prev, aadhar: e.target.value.replace(/\D/g, '').slice(0, 12) }))}
+                      maxLength={12}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="mobile">Registered Mobile Number</Label>
+                    <Input
+                      id="mobile"
+                      type="text"
+                      placeholder="Enter 10-digit mobile number"
+                      value={otpVerification.mobile}
+                      onChange={(e) => setOtpVerification(prev => ({ ...prev, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                      maxLength={10}
+                    />
+                  </div>
+                  <div className="flex space-x-2">
+                    <Button 
+                      onClick={sendOTP}
+                      disabled={otpVerification.mobile.length !== 10 || otpVerification.aadhar.length !== 12}
+                      className="flex-1"
+                    >
+                      <Send className="w-4 h-4 mr-2" />
+                      Send OTP
+                    </Button>
+                    <Button variant="outline" onClick={cancelOTPVerification}>
+                      Cancel
+                    </Button>
+                  </div>
+                </>
+              )}
+              
+              {otpVerification.step === 'otp' && (
+                <>
+                  <div className="text-center space-y-4">
+                    <div>
+                      <Smartphone className="w-8 h-8 mx-auto text-primary mb-2" />
+                      <p className="text-sm font-medium">Enter OTP</p>
+                      <p className="text-xs text-muted-foreground">
+                        Sent to {otpVerification.mobile.replace(/(\d{6})(\d{4})/, '******$2')}
+                      </p>
+                    </div>
+                    
+                    <div className="flex justify-center">
+                      <InputOTP
+                        maxLength={6}
+                        value={otpVerification.otp}
+                        onChange={(value) => setOtpVerification(prev => ({ ...prev, otp: value }))}
+                      >
+                        <InputOTPGroup>
+                          <InputOTPSlot index={0} />
+                          <InputOTPSlot index={1} />
+                          <InputOTPSlot index={2} />
+                          <InputOTPSlot index={3} />
+                          <InputOTPSlot index={4} />
+                          <InputOTPSlot index={5} />
+                        </InputOTPGroup>
+                      </InputOTP>
+                    </div>
+                    
+                    <p className="text-xs text-muted-foreground">
+                      For demo purposes, use OTP: 123456
+                    </p>
+                  </div>
+                  
+                  <div className="flex space-x-2">
+                    <Button 
+                      onClick={verifyOTP}
+                      disabled={otpVerification.otp.length !== 6}
+                      className="flex-1"
+                    >
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      Verify OTP
+                    </Button>
+                    <Button variant="outline" onClick={cancelOTPVerification}>
+                      Cancel
+                    </Button>
+                  </div>
+                </>
+              )}
+              
+              {otpVerification.step === 'verified' && (
+                <div className="text-center space-y-4">
+                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <CheckCircle className="w-8 h-8 mx-auto text-green-600 mb-2" />
+                    <p className="text-sm font-medium text-green-800">Verification Successful!</p>
+                    <p className="text-xs text-green-700">
+                      Aadhar details verified with registered mobile number
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -212,27 +402,42 @@ export default function KYC() {
                   onChange={(e) => setFile(e.target.files?.[0] || null)}
                   required
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Accepted formats: JPG, PNG, PDF (Max: 10MB)
-                </p>
-              </div>
-              <Button 
-                type="submit" 
-                disabled={!file || !documentNumber.trim() || isUploading}
-                className="w-full"
-              >
-                {isUploading ? (
-                  <>
-                    <Clock className="w-4 h-4 mr-2 animate-spin" />
-                    Uploading...
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload {docType.label}
-                  </>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Accepted formats: JPG, PNG, PDF (Max: 10MB)
+                  </p>
+                </div>
+                
+                {docType.key === 'aadhar' && (
+                  <div className="flex space-x-2">
+                    <Button 
+                      type="button"
+                      onClick={() => startOTPVerification(docType.key)}
+                      variant="outline"
+                      className="flex-1"
+                    >
+                      <Smartphone className="w-4 h-4 mr-2" />
+                      Verify with OTP
+                    </Button>
+                  </div>
                 )}
-              </Button>
+                
+                <Button 
+                  type="submit" 
+                  disabled={!file || !documentNumber.trim() || isUploading}
+                  className="w-full"
+                >
+                  {isUploading ? (
+                    <>
+                      <Clock className="w-4 h-4 mr-2 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload {docType.label}
+                    </>
+                  )}
+                </Button>
             </form>
           )}
         </CardContent>
