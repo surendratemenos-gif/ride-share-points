@@ -43,17 +43,17 @@ export default function KYC() {
   const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
   const [otpVerification, setOtpVerification] = useState<{
     isVerifying: boolean;
-    mobile: string;
+    registeredMobile: string;
     aadhar: string;
     otp: string;
-    step: 'mobile' | 'otp' | 'verified';
+    step: 'aadhar' | 'otp' | 'verified';
     docType: string;
   }>({
     isVerifying: false,
-    mobile: '',
+    registeredMobile: '',
     aadhar: '',
     otp: '',
-    step: 'mobile',
+    step: 'aadhar',
     docType: ''
   });
 
@@ -164,22 +164,29 @@ export default function KYC() {
   const startOTPVerification = (docType: string) => {
     setOtpVerification({
       isVerifying: true,
-      mobile: '',
+      registeredMobile: '',
       aadhar: '',
       otp: '',
-      step: 'mobile',
+      step: 'aadhar',
       docType
     });
   };
 
   const sendOTP = async () => {
-    // Mock OTP sending - in real implementation, this would call Aadhar API
-    if (otpVerification.mobile.length === 10 && otpVerification.aadhar.length === 12) {
+    // Mock Aadhar API to get registered mobile number
+    if (otpVerification.aadhar.length === 12) {
+      // Mock response - in real implementation, this would call UIDAI API
+      const mockRegisteredMobile = '9876543210'; // This would come from UIDAI API
+      
       setTimeout(() => {
-        setOtpVerification(prev => ({ ...prev, step: 'otp' }));
+        setOtpVerification(prev => ({ 
+          ...prev, 
+          registeredMobile: mockRegisteredMobile,
+          step: 'otp' 
+        }));
         toast({
           title: "OTP Sent",
-          description: `OTP sent to ${otpVerification.mobile.replace(/(\d{6})(\d{4})/, '******$2')}`,
+          description: `OTP sent to ${mockRegisteredMobile.replace(/(\d{6})(\d{4})/, '******$2')}`,
         });
       }, 1000);
     }
@@ -198,10 +205,10 @@ export default function KYC() {
       setTimeout(() => {
         setOtpVerification({
           isVerifying: false,
-          mobile: '',
+          registeredMobile: '',
           aadhar: '',
           otp: '',
-          step: 'mobile',
+          step: 'aadhar',
           docType: ''
         });
       }, 2000);
@@ -217,10 +224,10 @@ export default function KYC() {
   const cancelOTPVerification = () => {
     setOtpVerification({
       isVerifying: false,
-      mobile: '',
+      registeredMobile: '',
       aadhar: '',
       otp: '',
-      step: 'mobile',
+      step: 'aadhar',
       docType: ''
     });
   };
@@ -279,7 +286,7 @@ export default function KYC() {
             </div>
           ) : isOTPVerifying ? (
             <div className="space-y-4">
-              {otpVerification.step === 'mobile' && (
+              {otpVerification.step === 'aadhar' && (
                 <>
                   <div>
                     <Label htmlFor="aadhar">Aadhar Number</Label>
@@ -292,21 +299,10 @@ export default function KYC() {
                       maxLength={12}
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="mobile">Registered Mobile Number</Label>
-                    <Input
-                      id="mobile"
-                      type="text"
-                      placeholder="Enter 10-digit mobile number"
-                      value={otpVerification.mobile}
-                      onChange={(e) => setOtpVerification(prev => ({ ...prev, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
-                      maxLength={10}
-                    />
-                  </div>
                   <div className="flex space-x-2">
                     <Button 
                       onClick={sendOTP}
-                      disabled={otpVerification.mobile.length !== 10 || otpVerification.aadhar.length !== 12}
+                      disabled={otpVerification.aadhar.length !== 12}
                       className="flex-1"
                     >
                       <Send className="w-4 h-4 mr-2" />
@@ -326,7 +322,7 @@ export default function KYC() {
                       <Smartphone className="w-8 h-8 mx-auto text-primary mb-2" />
                       <p className="text-sm font-medium">Enter OTP</p>
                       <p className="text-xs text-muted-foreground">
-                        Sent to {otpVerification.mobile.replace(/(\d{6})(\d{4})/, '******$2')}
+                        Sent to {otpVerification.registeredMobile.replace(/(\d{6})(\d{4})/, '******$2')}
                       </p>
                     </div>
                     
