@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useAdmin } from '@/hooks/useAdmin';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,8 @@ import {
   Plus,
   Eye,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Shield
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Link } from 'react-router-dom';
@@ -45,6 +47,7 @@ interface Ride {
 
 export default function Dashboard() {
   const { user, signOut } = useAuth();
+  const { isAdmin } = useAdmin();
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
@@ -259,6 +262,31 @@ export default function Dashboard() {
             </Button>
           </Link>
         </div>
+
+        {/* Admin Section - Only shown to admins */}
+        {isAdmin && (
+          <div className="mb-8">
+            <Card className="border-orange-200 bg-orange-50/50">
+              <CardHeader>
+                <CardTitle className="flex items-center text-orange-800">
+                  <Shield className="w-5 h-5 mr-2" />
+                  Admin Panel
+                </CardTitle>
+                <CardDescription>
+                  Manage users, KYC verification, and platform overview
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link to="/admin">
+                  <Button variant="outline" className="border-orange-200 text-orange-800 hover:bg-orange-100">
+                    <Shield className="w-4 h-4 mr-2" />
+                    Access Admin Dashboard
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

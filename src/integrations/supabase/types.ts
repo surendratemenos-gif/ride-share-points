@@ -56,6 +56,7 @@ export type Database = {
           full_name: string | null
           gender: string | null
           id: string
+          is_blocked: boolean | null
           kyc_status: Database["public"]["Enums"]["kyc_status"] | null
           kyc_verified: boolean | null
           phone: string | null
@@ -72,6 +73,7 @@ export type Database = {
           full_name?: string | null
           gender?: string | null
           id?: string
+          is_blocked?: boolean | null
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
           kyc_verified?: boolean | null
           phone?: string | null
@@ -88,6 +90,7 @@ export type Database = {
           full_name?: string | null
           gender?: string | null
           id?: string
+          is_blocked?: boolean | null
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
           kyc_verified?: boolean | null
           phone?: string | null
@@ -181,6 +184,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       wallet: {
         Row: {
           balance: number | null
@@ -246,9 +270,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
+      app_role: "admin" | "user"
       kyc_document_type: "aadhar" | "driving_license" | "vehicle_rc"
       kyc_status: "pending" | "approved" | "rejected"
       ride_status: "active" | "completed" | "cancelled"
@@ -379,6 +414,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "user"],
       kyc_document_type: ["aadhar", "driving_license", "vehicle_rc"],
       kyc_status: ["pending", "approved", "rejected"],
       ride_status: ["active", "completed", "cancelled"],
