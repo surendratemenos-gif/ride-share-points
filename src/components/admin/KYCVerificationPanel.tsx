@@ -38,23 +38,35 @@ export function KYCVerificationPanel({ onStatsUpdate }: KYCVerificationPanelProp
 
   const fetchPendingKYCDocuments = async () => {
     try {
-      const { data, error } = await supabase
+      // First get KYC documents with pending status
+      const { data: kycData, error: kycError } = await supabase
         .from('kyc_documents')
-        .select(`
-          id,
-          user_id,
-          document_type,
-          document_number,
-          document_url,
-          status,
-          uploaded_at,
-          profiles!inner(full_name, phone)
-        `)
+        .select('*')
         .eq('status', 'pending')
         .order('uploaded_at', { ascending: false });
 
-      if (error) throw error;
-      setDocuments((data as unknown) as KYCDocument[] || []);
+      if (kycError) throw kycError;
+
+      // Then get profile data for each user
+      if (kycData && kycData.length > 0) {
+        const userIds = kycData.map(doc => doc.user_id);
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('profiles')
+          .select('user_id, full_name, phone')
+          .in('user_id', userIds);
+
+        if (profilesError) throw profilesError;
+
+        // Combine the data
+        const documentsWithProfiles = kycData.map(doc => ({
+          ...doc,
+          profiles: profilesData?.find(p => p.user_id === doc.user_id) || { full_name: 'Unknown', phone: '' }
+        }));
+
+        setDocuments(documentsWithProfiles as KYCDocument[]);
+      } else {
+        setDocuments([]);
+      }
     } catch (error) {
       console.error('Error fetching KYC documents:', error);
       toast({
@@ -235,14 +247,18 @@ export function KYCVerificationPanel({ onStatsUpdate }: KYCVerificationPanelProp
                                 </div>
                                 
                                 <div>
-                                  <label className="text-sm font-medium">Document Image</label>
-                                  <div className="mt-2 border rounded-lg p-4">
-                                    <img
-                                      src={selectedDoc.document_url}
-                                      alt="KYC Document"
-                                      className="max-w-full h-auto rounded"
-                                    />
-                                  </div>
+                                   <label className="text-sm font-medium">Document Image</label>
+                                   <div className="mt-2 border rounded-lg p-4">
+                                     <img
+                                       src={selectedDoc.document_url}
+                                       alt="KYC Document"
+                                       className="max-w-full h-auto rounded"
+                                       onError={(e) => {
+                                         console.error('Failed to load document image:', selectedDoc.document_url);
+                                         (e.target as HTMLImageElement).src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2Y1ZjVmNSIvPjx0ZXh0IHg9IjEwMCIgeT0iNTUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+RG9jdW1lbnQgTm90IEZvdW5kPC90ZXh0Pjwvc3ZnPg==';
+                                       }}
+                                     />
+                                   </div>
                                 </div>
 
                                 <div className="flex gap-2 pt-4">

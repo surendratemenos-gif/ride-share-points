@@ -131,14 +131,14 @@ export default function KYC() {
       const fileName = `${user.id}/${documentType}.${fileExt}`;
       
       const { error: uploadError } = await supabase.storage
-        .from('kyc-documents')
+        .from('SDKR_Bucket')
         .upload(fileName, file, { upsert: true });
 
       if (uploadError) throw uploadError;
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
-        .from('kyc-documents')
+        .from('SDKR_Bucket')
         .getPublicUrl(fileName);
 
       // Save document record to database

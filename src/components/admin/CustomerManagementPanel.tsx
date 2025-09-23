@@ -42,24 +42,40 @@ export function CustomerManagementPanel() {
 
   const fetchCustomers = async () => {
     try {
-      const { data, error } = await supabase
+      // Fetch customers (profiles)
+      const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
-        .select(`
-          id,
-          user_id,
-          full_name,
-          phone,
-          kyc_verified,
-          kyc_status,
-          is_blocked,
-          created_at,
-          wallet(*),
-          kyc_documents(document_type, status)
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      setCustomers((data as unknown) as Customer[] || []);
+      if (profilesError) throw profilesError;
+
+      if (profilesData && profilesData.length > 0) {
+        const userIds = profilesData.map(profile => profile.user_id);
+        
+        // Fetch wallet data
+        const { data: walletData } = await supabase
+          .from('wallet')
+          .select('user_id, balance, total_spent, total_earned')
+          .in('user_id', userIds);
+
+        // Fetch KYC documents
+        const { data: kycData } = await supabase
+          .from('kyc_documents')
+          .select('user_id, document_type, status')
+          .in('user_id', userIds);
+
+        // Combine the data
+        const customersWithDetails = profilesData.map(profile => ({
+          ...profile,
+          wallet: walletData?.filter(w => w.user_id === profile.user_id) || [],
+          kyc_documents: kycData?.filter(k => k.user_id === profile.user_id) || []
+        }));
+
+        setCustomers(customersWithDetails as Customer[]);
+      } else {
+        setCustomers([]);
+      }
     } catch (error) {
       console.error('Error fetching customers:', error);
       toast({
