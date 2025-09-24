@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import KYC from "./pages/KYC";
 import Wallet from "./pages/Wallet";
 import OfferRide from "./pages/OfferRide";
+import FindRides from "./pages/FindRides";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
@@ -41,6 +42,11 @@ const App = () => (
           <Route path="/offer-ride" element={
             <AuthGuard>
               <OfferRide />
+            </AuthGuard>
+          } />
+          <Route path="/rides" element={
+            <AuthGuard>
+              <FindRides />
             </AuthGuard>
           } />
           <Route path="/admin" element={
