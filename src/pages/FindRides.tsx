@@ -74,19 +74,96 @@ export default function FindRides() {
     ride.destination.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleBookRide = async (rideId: string, totalPoints: number) => {
+  const handleBookRide = async (rideId: string, totalPoints: number, availableSeats: number) => {
     if (!user) return;
 
     try {
-      // In a real app, you'd implement booking logic here
+      // Check user's wallet balance first
+      const { data: walletData, error: walletError } = await supabase
+        .from('wallet')
+        .select('balance, total_spent')
+        .eq('user_id', user.id)
+        .single();
+
+      if (walletError) throw walletError;
+
+      if (!walletData || walletData.balance < totalPoints) {
+        toast({
+          title: "Insufficient Balance",
+          description: `You need ${totalPoints} points but only have ${walletData?.balance || 0} points.`,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (availableSeats <= 0) {
+        toast({
+          title: "No Seats Available",
+          description: "This ride is fully booked.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Create booking record
+      const { error: bookingError } = await supabase
+        .from('ride_bookings')
+        .insert({
+          passenger_id: user.id,
+          ride_id: rideId,
+          points_paid: totalPoints,
+          seats_booked: 1,
+          status: 'confirmed'
+        });
+
+      if (bookingError) throw bookingError;
+
+      // Update wallet balance and total_spent
+      const { error: walletUpdateError } = await supabase
+        .from('wallet')
+        .update({
+          balance: walletData.balance - totalPoints,
+          total_spent: walletData.total_spent + totalPoints
+        })
+        .eq('user_id', user.id);
+
+      if (walletUpdateError) throw walletUpdateError;
+
+      // Create wallet transaction record
+      const { error: transactionError } = await supabase
+        .from('wallet_transactions')
+        .insert({
+          user_id: user.id,
+          amount: -totalPoints,
+          transaction_type: 'debit',
+          description: 'Ride booking payment',
+          ride_id: rideId
+        });
+
+      if (transactionError) throw transactionError;
+
+      // Update ride available seats
+      const { error: rideUpdateError } = await supabase
+        .from('rides')
+        .update({
+          available_seats: availableSeats - 1
+        })
+        .eq('id', rideId);
+
+      if (rideUpdateError) throw rideUpdateError;
+
       toast({
-        title: "Booking Feature",
-        description: "Ride booking functionality will be implemented soon!",
+        title: "Booking Confirmed!",
+        description: `Successfully booked ride for ${totalPoints} points.`,
       });
+
+      // Refresh the rides list
+      fetchAvailableRides();
+
     } catch (error) {
       console.error('Error booking ride:', error);
       toast({
-        title: "Error",
+        title: "Booking Failed",
         description: "Failed to book ride. Please try again.",
         variant: "destructive",
       });
@@ -188,10 +265,11 @@ export default function FindRides() {
 
                     <div className="mt-4 lg:mt-0 lg:ml-6">
                       <Button 
-                        onClick={() => handleBookRide(ride.id, ride.total_points)}
+                        onClick={() => handleBookRide(ride.id, ride.total_points, ride.available_seats)}
                         className="w-full lg:w-auto"
+                        disabled={ride.available_seats === 0}
                       >
-                        Book Ride
+                        {ride.available_seats === 0 ? 'Fully Booked' : 'Book Ride'}
                       </Button>
                     </div>
                   </div>

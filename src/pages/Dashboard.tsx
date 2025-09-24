@@ -124,6 +124,94 @@ export default function Dashboard() {
     await signOut();
   };
 
+  const handleBookRide = async (rideId: string, totalPoints: number, availableSeats: number) => {
+    if (!user) return;
+
+    try {
+      // Check user's wallet balance
+      if (!wallet || wallet.balance < totalPoints) {
+        toast({
+          title: "Insufficient Balance",
+          description: `You need ${totalPoints} points but only have ${wallet?.balance || 0} points.`,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (availableSeats <= 0) {
+        toast({
+          title: "No Seats Available",
+          description: "This ride is fully booked.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Create booking record
+      const { error: bookingError } = await supabase
+        .from('ride_bookings')
+        .insert({
+          passenger_id: user.id,
+          ride_id: rideId,
+          points_paid: totalPoints,
+          seats_booked: 1,
+          status: 'confirmed'
+        });
+
+      if (bookingError) throw bookingError;
+
+      // Update wallet balance and total_spent
+      const { error: walletUpdateError } = await supabase
+        .from('wallet')
+        .update({
+          balance: wallet.balance - totalPoints,
+          total_spent: wallet.total_spent + totalPoints
+        })
+        .eq('user_id', user.id);
+
+      if (walletUpdateError) throw walletUpdateError;
+
+      // Create wallet transaction record
+      const { error: transactionError } = await supabase
+        .from('wallet_transactions')
+        .insert({
+          user_id: user.id,
+          amount: -totalPoints,
+          transaction_type: 'debit',
+          description: 'Ride booking payment',
+          ride_id: rideId
+        });
+
+      if (transactionError) throw transactionError;
+
+      // Update ride available seats
+      const { error: rideUpdateError } = await supabase
+        .from('rides')
+        .update({
+          available_seats: availableSeats - 1
+        })
+        .eq('id', rideId);
+
+      if (rideUpdateError) throw rideUpdateError;
+
+      toast({
+        title: "Booking Confirmed!",
+        description: `Successfully booked ride for ${totalPoints} points.`,
+      });
+
+      // Refresh the dashboard data
+      fetchUserData();
+
+    } catch (error) {
+      console.error('Error booking ride:', error);
+      toast({
+        title: "Booking Failed",
+        description: "Failed to book ride. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const getKYCStatusBadge = (status: string, verified: boolean) => {
     if (verified) {
       return <Badge className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Verified</Badge>;
@@ -369,10 +457,18 @@ export default function Dashboard() {
                         </div>
                         <Badge variant="secondary">{ride.available_seats} seats</Badge>
                       </div>
-                      <div className="flex justify-between text-sm text-muted-foreground">
+                      <div className="flex justify-between items-center text-sm text-muted-foreground mb-3">
                         <span>{ride.distance_km}km</span>
                         <span>{ride.total_points} points</span>
                       </div>
+                      <Button 
+                        onClick={() => handleBookRide(ride.id, ride.total_points, ride.available_seats)}
+                        size="sm" 
+                        className="w-full"
+                        disabled={ride.available_seats === 0}
+                      >
+                        {ride.available_seats === 0 ? 'Fully Booked' : 'Book Ride'}
+                      </Button>
                     </div>
                   ))}
                   <Link to="/rides">
