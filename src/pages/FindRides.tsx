@@ -105,6 +105,17 @@ export default function FindRides() {
         return;
       }
 
+      // Get ride details for CO2 calculation
+      const { data: rideData, error: rideError } = await supabase
+        .from('rides')
+        .select('distance_km')
+        .eq('id', rideId)
+        .single();
+
+      if (rideError) throw rideError;
+
+      const co2Saved = (rideData.distance_km * 0.12 * 0.5).toFixed(1); // CO2 savings calculation
+
       // Create booking record
       const { error: bookingError } = await supabase
         .from('ride_bookings')
@@ -153,8 +164,8 @@ export default function FindRides() {
       if (rideUpdateError) throw rideUpdateError;
 
       toast({
-        title: "Booking Confirmed!",
-        description: `Successfully booked ride for ${totalPoints} points.`,
+        title: "Booking Confirmed! 🌱",
+        description: `Successfully booked ride for ${totalPoints} points. You saved ${co2Saved}kg CO₂!`,
       });
 
       // Refresh the rides list

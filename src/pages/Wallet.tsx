@@ -19,6 +19,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import MilestoneProgress from '@/components/MilestoneProgress';
+import CO2Impact from '@/components/CO2Impact';
 
 interface Wallet {
   balance: number;
@@ -170,9 +171,10 @@ export default function Wallet() {
           </Card>
         </div>
 
-        {/* Monthly Milestones */}
-        <div className="mb-8">
+        {/* Monthly Milestones and CO2 Impact */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           <MilestoneProgress />
+          <CO2Impact />
         </div>
 
         {/* How to Earn Points */}

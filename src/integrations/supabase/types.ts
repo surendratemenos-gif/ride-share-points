@@ -107,6 +107,7 @@ export type Database = {
           phone: string | null
           pincode: string | null
           state: string | null
+          total_co2_saved_kg: number | null
           updated_at: string
           user_id: string
         }
@@ -124,6 +125,7 @@ export type Database = {
           phone?: string | null
           pincode?: string | null
           state?: string | null
+          total_co2_saved_kg?: number | null
           updated_at?: string
           user_id: string
         }
@@ -141,6 +143,7 @@ export type Database = {
           phone?: string | null
           pincode?: string | null
           state?: string | null
+          total_co2_saved_kg?: number | null
           updated_at?: string
           user_id?: string
         }
@@ -149,6 +152,7 @@ export type Database = {
       ride_bookings: {
         Row: {
           booking_time: string
+          co2_saved_kg: number | null
           id: string
           passenger_id: string
           points_paid: number
@@ -158,6 +162,7 @@ export type Database = {
         }
         Insert: {
           booking_time?: string
+          co2_saved_kg?: number | null
           id?: string
           passenger_id: string
           points_paid: number
@@ -167,6 +172,7 @@ export type Database = {
         }
         Update: {
           booking_time?: string
+          co2_saved_kg?: number | null
           id?: string
           passenger_id?: string
           points_paid?: number
