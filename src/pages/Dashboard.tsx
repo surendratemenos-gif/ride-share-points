@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Link } from 'react-router-dom';
+import MilestoneProgress from '@/components/MilestoneProgress';
 
 interface Profile {
   id: string;
@@ -321,6 +322,11 @@ export default function Dashboard() {
               </p>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Monthly Milestones Progress */}
+        <div className="mb-8">
+          <MilestoneProgress compact />
         </div>
 
         {/* Quick Actions */}

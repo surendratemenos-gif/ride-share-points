@@ -13,10 +13,12 @@ import {
   TrendingDown,
   Clock,
   Car,
-  MapPin
+  MapPin,
+  Trophy
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import MilestoneProgress from '@/components/MilestoneProgress';
 
 interface Wallet {
   balance: number;
@@ -168,6 +170,11 @@ export default function Wallet() {
           </Card>
         </div>
 
+        {/* Monthly Milestones */}
+        <div className="mb-8">
+          <MilestoneProgress />
+        </div>
+
         {/* How to Earn Points */}
         <Card className="mb-8">
           <CardHeader>
@@ -177,7 +184,7 @@ export default function Wallet() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="flex items-start space-x-3">
                 <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
                   <Plus className="w-4 h-4 text-green-600" />
@@ -194,6 +201,15 @@ export default function Wallet() {
                 <div>
                   <h4 className="font-semibold">Offer Rides</h4>
                   <p className="text-sm text-muted-foreground">Earn 50 points per km driven</p>
+                </div>
+              </div>
+              <div className="flex items-start space-x-3">
+                <div className="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center">
+                  <Trophy className="w-4 h-4 text-amber-600" />
+                </div>
+                <div>
+                  <h4 className="font-semibold">Monthly Milestones</h4>
+                  <p className="text-sm text-muted-foreground">Bonus points for 10k/15k/20k</p>
                 </div>
               </div>
             </div>

@@ -47,6 +47,51 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_achievements: {
+        Row: {
+          created_at: string
+          id: string
+          milestone_10k_achieved: boolean
+          milestone_10k_bonus_awarded: boolean
+          milestone_15k_achieved: boolean
+          milestone_15k_bonus_awarded: boolean
+          milestone_20k_achieved: boolean
+          milestone_20k_bonus_awarded: boolean
+          month_year: string
+          total_points_earned: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          milestone_10k_achieved?: boolean
+          milestone_10k_bonus_awarded?: boolean
+          milestone_15k_achieved?: boolean
+          milestone_15k_bonus_awarded?: boolean
+          milestone_20k_achieved?: boolean
+          milestone_20k_bonus_awarded?: boolean
+          month_year: string
+          total_points_earned?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          milestone_10k_achieved?: boolean
+          milestone_10k_bonus_awarded?: boolean
+          milestone_15k_achieved?: boolean
+          milestone_15k_bonus_awarded?: boolean
+          milestone_20k_achieved?: boolean
+          milestone_20k_bonus_awarded?: boolean
+          month_year?: string
+          total_points_earned?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           address: string | null
